@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Pair Analyzer</title>
+
+    <link href="https://cdn.jsdelivr.net" rel="stylesheet">
+    <style>
+        .container { max-width: 960px; margin-top: 50px; }
+        #resultSection { display: none; margin-top: 30px; }
+        .spinner-border { display: none; }
+    </style>
+</head>
+<body class="bg-light">
+
+<div class="container">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-dark text-white p-3">
+            <h4 class="mb-0">Employee Work-Pair Analyzer</h4>
+        </div>
+        <div class="card-body p-4">
+            <p class="text-muted">Upload a CSV file (EmpID, ProjectID, DateFrom, DateTo) to find the pair with the
+                longest common working time.</p>
+
+            <div class="input-group mb-3">
+                <input type="file" class="form-control" id="fileInput" accept=".csv">
+                <button class="btn btn-primary" type="button" id="uploadBtn">Analyze CSV</button>
+            </div>
+
+            <div class="text-center">
+                <div class="spinner-border text-primary" id="loader" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Messaging -->
+    <div id="errorAlert" class="alert alert-danger mt-3 d-none" role="alert"></div>
+
+    <!-- Results Section -->
+    <div id="resultSection">
+        <div class="card border-primary mb-4">
+            <div class="card-body">
+                <h5 class="card-title text-primary">Longest Working Pair Found!</h5>
+                <div class="row text-center mt-3">
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Employee ID #1</small>
+                        <strong class="fs-4" id="emp1"></strong>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Employee ID #2</small>
+                        <strong class="fs-4" id="emp2"></strong>
+                    </div>
+                    <div class="col-md-4 border-start">
+                        <small class="text-muted d-block">Total Shared Days</small>
+                        <strong class="fs-4 text-success" id="totalDays"></strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h5 class="mb-3">Common Projects DataGrid</h5>
+        <div class="table-responsive shadow-sm">
+            <table class="table table-bordered table-hover bg-white mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Employee ID #1</th>
+                    <th>Employee ID #2</th>
+                    <th>Project ID</th>
+                    <th>Days Worked</th>
+                </tr>
+                </thead>
+                <tbody id="projectsBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const uploadBtn = document.getElementById('uploadBtn');
+    const fileInput = document.getElementById('fileInput');
+    const resultSection = document.getElementById('resultSection');
+    const projectsBody = document.getElementById('projectsBody');
+    const loader = document.getElementById('loader');
+    const errorAlert = document.getElementById('errorAlert');
+
+    uploadBtn.addEventListener('click', async () => {
+        const file = fileInput.files[0];
+        if (!file) {
+            alert('Please select a CSV file first.');
+            return;
+        }
+
+        // Reset UI State
+        errorAlert.classList.add('d-none');
+        resultSection.style.display = 'none';
+        loader.style.display = 'inline-block';
+        projectsBody.innerHTML = '';
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const response = await fetch('/api/employees/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Server error occurred');
+            }
+
+            // Populate Summary
+            document.getElementById('emp1').textContent = data.emp1;
+            document.getElementById('emp2').textContent = data.emp2;
+            document.getElementById('totalDays').textContent = data.totalDays;
+
+            // Populate DataGrid
+            data.projects.forEach(p => {
+                const row = `<tr>
+                    <td>${data.emp1}</td>
+                    <td>${data.emp2}</td>
+                    <td class="fw-bold">${p.projectId}</td>
+                    <td>${p.daysWorked}</td>
+                </tr>`;
+                projectsBody.insertAdjacentHTML('beforeend', row);
+            });
+
+            resultSection.style.display = 'block';
+        } catch (err) {
+            errorAlert.textContent = err.message;
+            errorAlert.classList.remove('d-none');
+        } finally {
+            loader.style.display = 'none';
+        }
+    });
+</script>
+</body>
+</html>

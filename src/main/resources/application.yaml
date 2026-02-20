@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: sirmaTask
+
+server:
+  port: 8080
+  error:
+    include-message: always
+
+logging:
+  level:
+    com.example.sirmatask: INFO
+    org.springframework.web: INFO
